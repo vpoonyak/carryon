@@ -1,0 +1,12 @@
+{
+  "name": "carryon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CarryOn: a patient-facing SMART on FHIR travel health summary",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test 'tests/*.test.js'",
+    "vaccines": "node scripts/build-vaccine-codes.mjs"
+  }
+}

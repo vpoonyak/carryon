@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://launch.smarthealthit.org https://r4.smarthealthit.org https://api.vaxx.link; base-uri 'none'; form-action 'none'">
+  <title>CarryOn | Pack your health record before you fly</title>
+  <meta name="description" content="A patient-facing SMART on FHIR app that turns your health record into a travel summary.">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/fhir-client-3.0.2.min.js"></script>
+  <script src="vendor/qrcode-generator-2.0.4.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <p class="demo-note">Demo with synthetic patients only. Do not enter real health information.</p>
+  <header class="bar">
+    <a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32">CarryOn</a>
+    <button id="sign-out" type="button" class="quiet" hidden>Sign out</button>
+  </header>
+
+  <main>
+    <p id="status" role="status" hidden></p>
+    <div id="error" class="alert" role="alert" hidden></div>
+
+    <section id="welcome" class="narrow" hidden>
+      <h1>Pack your health record before you fly</h1>
+      <p class="lead">CarryOn brings your conditions, allergies, medicines and vaccines together for a travel clinic visit, so you don't have to write them out again.</p>
+      <p><a class="button" href="launch.html?demo=full">Sign in as a demo patient</a></p>
+      <p>Or try <a href="launch.html?demo=sparse">a patient with gaps in their record</a>, or <a href="launch.html?demo=any">choose any patient</a>.</p>
+    </section>
+
+    <div id="app" hidden>
+      <section class="tag" aria-label="Traveler">
+        <div><h1 id="name"></h1><p id="identity"></p></div>
+        <p id="countdown"></p>
+      </section>
+
+      <section aria-labelledby="trip-h">
+        <h2 id="trip-h">Your trip</h2>
+        <form id="trip">
+          <label>Destination<input name="destination" maxlength="80" autocomplete="off" placeholder="Country or city"></label>
+          <label>Leaving<input name="start" type="date"></label>
+          <label>Returning<input name="end" type="date"></label>
+          <label class="wide">Plans that may affect your health<input name="activities" maxlength="200" autocomplete="off" placeholder="Hiking at altitude, visiting family, diving"></label>
+          <label class="wide">Anything missing or wrong in this record?<textarea name="notes" maxlength="600" rows="2" placeholder="I had a hepatitis A shot in 2019"></textarea></label>
+        </form>
+        <p id="trip-note"></p>
+      </section>
+
+      <section aria-labelledby="ask-h">
+        <h2 id="ask-h">Ask your travel clinic</h2>
+        <ol id="questions"></ol>
+      </section>
+
+      <section aria-labelledby="vax-h">
+        <h2 id="vax-h">Vaccine check</h2>
+        <p>This compares your record with common routine and travel vaccines. It does not tell you which ones you need.</p>
+        <div id="vaccine-check"></div>
+      </section>
+
+      <div class="records" id="records"></div>
+
+      <section aria-labelledby="share-h" id="share">
+        <h2 id="share-h">Share with your clinic</h2>
+        <p>Your summary is encrypted in this browser and stored on a public demo server. Anyone with the link can open it, unless you set a passcode.</p>
+        <form id="share-form">
+          <fieldset><legend>Include</legend><div id="include" class="checks"></div></fieldset>
+          <div class="row">
+            <label>Link works for<select name="hours"><option value="24">24 hours</option><option value="168">7 days</option></select></label>
+            <label>Passcode (optional)<input name="passcode" maxlength="40" autocomplete="off"></label>
+          </div>
+          <button type="submit">Create QR code</button>
+        </form>
+        <p id="share-status" role="status"></p>
+        <div id="share-result" hidden>
+          <img id="qr" alt="QR code that opens your shared travel health summary">
+          <div>
+            <p id="share-expiry"></p>
+            <p><a id="share-open" target="_blank" rel="noopener">Open what the clinic sees</a></p>
+            <p class="row"><button id="copy" type="button" class="quiet">Copy link</button>
+            <button id="stop" type="button" class="quiet">Stop sharing</button></p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="limits-h">
+        <h2 id="limits-h">What this summary can't tell you</h2>
+        <ul>
+          <li>It shows one health system's record. Care you had elsewhere may be missing.</li>
+          <li>Prescriptions show what was ordered, not what you take.</li>
+          <li>It is not medical advice. A clinician should decide on vaccines and medicines.</li>
+        </ul>
+        <p>For destination advice, see <a href="https://wwwnc.cdc.gov/travel/destinations/list" target="_blank" rel="noopener">CDC Travelers' Health</a>.</p>
+        <details id="connection"><summary>Connection details</summary><dl id="connection-list"></dl></details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
