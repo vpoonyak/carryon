@@ -4,6 +4,7 @@ import { canRead, loadSection } from "../js/fhir-data.js";
 import { allergyRows, conceptText, conditionRows, formatDate, immunizationRows, medicationRows, patientName } from "../js/record.js";
 import { checkVaccines, clinicQuestions, shareableQuestions, tetanusOverTenYears, tripFacts } from "../js/travel.js";
 import { CVX_GROUPS } from "../js/vaccine-codes.js";
+import { byDate, byVaccine } from "../js/vaccine-table.js";
 import { buildSummary } from "../js/ips.js";
 import { base64url, encrypt, linkPayload } from "../js/shl.js";
 
@@ -81,6 +82,20 @@ test("tetanus question appears only when the record proves 10 years have passed"
   assert.match(question.text, /over 10 years ago \(Dec 30, 2011\)/);
   assert.equal(question.uses, "immunizations", "withheld with the vaccine section");
   assert.ok(!ask(true).some((q) => q.text.includes("tetanus")));
+});
+
+test("vaccine tables group by vaccine and by date without dropping records", () => {
+  const { current } = immunizationRows([
+    { status: "completed", vaccineCode: cvx("104", "HepA-HepB"), occurrenceDateTime: "2019-01-01" },
+    { status: "completed", vaccineCode: cvx("52", "HepA adult"), occurrenceDateTime: "2015-01-01" },
+    { status: "completed", vaccineCode: cvx("115", "Tdap"), occurrenceDateTime: "2015-01-01" },
+    { status: "completed", vaccineCode: { text: "Uncoded shot" } }
+  ]);
+  const types = byVaccine(current);
+  assert.deepEqual(types.map((t) => t.name), ["Tetanus and diphtheria", "Hepatitis B", "Hepatitis A", "Uncoded shot"]);
+  assert.deepEqual(types[2].dates, ["Jan 1, 2015", "Jan 1, 2019"]);
+  assert.deepEqual(types[2].recordedAs, ["HepA adult", "HepA-HepB"]);
+  assert.deepEqual(byDate(current).map((d) => [d.date, d.names.length]), [["Jan 1, 2015", 2], ["Jan 1, 2019", 1], ["Date not recorded", 1]]);
 });
 
 test("trip dates", () => {

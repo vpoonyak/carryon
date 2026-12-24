@@ -35,7 +35,7 @@ Always start from the app link. CarryOn does not support an EHR launch.
 
 | Starter app | CarryOn |
 | --- | --- |
-| Lists records | Adds trip details, a vaccine check and clinic questions |
+| Lists records | Shows vaccine history by vaccine or by date, and adds trip details, a vaccine check and clinic questions |
 | A failed request shows "None recorded" | Separates no records, failed requests and access not granted |
 | Mixes current and past entries | Separates them and removes entries marked as errors |
 | Reads the first 20 of each type | Reads up to 500 and says when a list is incomplete |
@@ -56,6 +56,8 @@ CarryOn reads FHIR R4 from the SMART Health IT sandbox. `js/fhir-data.js` makes 
 Every resource points back to the same Patient. The `{id}` comes from the sign-in response, so the app only asks for the signed-in patient's records.
 
 **Vaccine check:** each Immunization carries a CVX code, the CDC's code for vaccines. CarryOn matches it using [CDC's CVX-to-vaccine-group table](https://www2a.cdc.gov/vaccines/iis/iisstandards/vaccines.asp?rpt=vg), so a combined hepatitis A and B vaccine counts for both. `scripts/build-vaccine-codes.mjs` generates the table.
+
+**Vaccine tables:** the full vaccine list can be arranged by vaccine or by date. "By vaccine" puts each vaccine on one line with its dates, and a combination vaccine appears under every type it covers. A record without a recognized code keeps its own name.
 
 **Tetanus question:** if the latest tetanus vaccine on record is more than 10 years old, CarryOn adds a question asking the clinic about a booster. The interval comes from [CDC's tetanus recommendations](https://www.cdc.gov/tetanus/hcp/vaccine-recommendations/index.html). If the record holds only a year or month that doesn't prove 10 years have passed, it doesn't ask.
 

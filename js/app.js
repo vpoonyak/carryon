@@ -2,6 +2,7 @@ import { CLIENT_ID, REDIRECT_URI, SCOPES } from "./config.js";
 import { loadRecord } from "./fhir-data.js";
 import { allergyRows, conditionRows, formatDate, immunizationRows, medicationRows, patientName } from "./record.js";
 import { checkVaccines, clinicQuestions, shareableQuestions, tetanusOverTenYears, tripFacts } from "./travel.js?v=3";
+import { byDate, byVaccine } from "./vaccine-table.js";
 import { buildSummary } from "./ips.js";
 import { createLink, stopLink } from "./shl.js";
 
@@ -102,17 +103,40 @@ function rowList(rows) {
     el("li", {}, el("strong", { textContent: row.name }), el("span", { textContent: row.detail }))));
 }
 
+// Each line is [row heading parts, cell parts]. Every part is its own element, so a date never splits.
+function table(titles, lines, className) {
+  const parts = (texts) => texts.map((textContent) => el("span", { textContent }));
+  const cells = ([heading, items]) => el("tr", {}, el("th", { scope: "row" }, ...parts(heading)), el("td", { className }, ...parts(items)));
+  return el("table", {}, el("thead", {}, el("tr", {}, ...titles.map((t) => el("th", { scope: "col", textContent: t })))),
+    el("tbody", {}, ...lines.map(cells)));
+}
+
+// The same vaccine records in two arrangements, with a switch between them.
+function vaccineTables(rows) {
+  const views = {
+    "By vaccine": () => table(["Vaccine", "Dates given"], byVaccine(rows).map((v) => [[v.name, ...v.recordedAs.filter((name) => name !== v.name)], v.dates]), "dates"),
+    "By date": () => table(["Date given", "Vaccines"], byDate(rows).map((d) => [[d.date], d.names]), "names")
+  };
+  const holder = el("div");
+  const buttons = Object.keys(views).map((name) => el("button", { type: "button", className: "quiet", textContent: name, onclick: () => choose(name) }));
+  const choose = (name) => {
+    buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.textContent === name)));
+    holder.replaceChildren(views[name]());
+  };
+  const group = el("div", { className: "switch" }, ...buttons);
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Arrange vaccines");
+  choose("By vaccine");
+  return el("div", {}, group, holder);
+}
+
 const folded = (title, rows) => el("details", {}, el("summary", { textContent: `${title} (${rows.length})` }), rowList(rows));
 
 function recordSection(key) {
   const { rows, partial } = record[key];
-  // Only old vaccines are folded. Every current allergy, medicine and condition stays in view.
-  const shown = key === "immunizations" ? rows.current.slice(0, 5) : rows.current;
-  const older = rows.current.slice(shown.length);
-  const section = el("section", {}, el("h2", { textContent: VIEWS[key].title }));
-  if (shown.length) section.append(rowList(shown));
+  const section = el("section", { className: key === "immunizations" ? "full" : "" }, el("h2", { textContent: VIEWS[key].title }));
+  if (rows.current.length) section.append(key === "immunizations" ? vaccineTables(rows.current) : rowList(rows.current));
   else section.append(el("p", { className: "notice", textContent: gapText(key) }));
-  if (older.length) section.append(folded("Older vaccines", older));
   if (partial) section.append(el("p", { className: "notice", textContent: "This list is incomplete. Your record has more entries than CarryOn loads." }));
   if (rows.past.length) section.append(folded(VIEWS[key].past, rows.past));
   return section;
