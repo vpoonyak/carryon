@@ -31,6 +31,8 @@ section { margin-top: 2.5rem; }
 
 form label, legend { font-weight: 600; font-size: .95rem; }
 input, select, textarea { display: block; width: 100%; min-height: 44px; margin-top: .25rem; padding: .5rem .65rem; font: inherit; font-weight: 400; color: inherit; background: var(--card); border: 1px solid #75879a; border-radius: 8px; }
+/* The browser's own arrow sits too close to the edge, so draw one with the same space as the text. */
+select { appearance: none; min-width: 9rem; padding-right: 2.25rem; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2314263a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right .8rem center; }
 ::placeholder { color: #66788a; }
 #trip { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: .75rem; }
 .wide { grid-column: 1 / -1; }
