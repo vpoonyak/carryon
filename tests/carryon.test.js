@@ -78,7 +78,7 @@ test("tetanus question appears only when the record proves 10 years have passed"
   const ask = (partial) => clinicQuestions({ trip: {}, facts: { daysUntil: 40 }, today: "2026-12-24", vaccines: vaccines("2011-12-30"),
     immunizations: { ...section("ok"), partial }, medications: section("empty"), allergies: section("empty") });
   const question = ask(false).find((q) => q.text.includes("tetanus"));
-  assert.match(question.text, /Dec 30, 2011, over 10 years ago/);
+  assert.match(question.text, /over 10 years ago \(Dec 30, 2011\)/);
   assert.equal(question.uses, "immunizations", "withheld with the vaccine section");
   assert.ok(!ask(true).some((q) => q.text.includes("tetanus")));
 });
@@ -92,8 +92,8 @@ test("trip dates", () => {
 test("questions do not claim gaps when vaccines failed to load", () => {
   const input = (state) => ({ trip: { destination: "Peru" }, facts: { daysUntil: 5 }, vaccines: [{ name: "Typhoid", latest: null }],
     immunizations: section(state), medications: section("empty"), allergies: section("failed") });
-  assert.ok(clinicQuestions(input("failed")).every((q) => !q.text.includes("no matching entry")));
-  assert.ok(clinicQuestions(input("empty")).some((q) => q.text.includes("Typhoid") && q.text.includes("Peru")));
+  assert.ok(clinicQuestions(input("failed")).every((q) => !q.text.includes("doesn't show")));
+  assert.ok(clinicQuestions(input("empty")).some((q) => q.text.includes("typhoid") && q.text.includes("Peru")));
 });
 
 test("withheld sections do not leak through questions", () => {
@@ -101,8 +101,17 @@ test("withheld sections do not leak through questions", () => {
     immunizations: section("ok"), medications: section("ok", [{ name: "Loratadine" }]), allergies: section("ok", [{ name: "Latex" }]) });
   const shared = shareableQuestions(questions, { trip: true }).join(" ");
   assert.match(shared, /I leave in 5 days/);
-  assert.doesNotMatch(shared, /Latex|prescription|Typhoid/);
-  assert.match(shareableQuestions(questions, { allergies: true }).join(" "), /Latex/);
+  assert.doesNotMatch(shared, /latex|prescription|typhoid/i);
+  assert.match(shareableQuestions(questions, { allergies: true }).join(" "), /latex/);
+});
+
+test("questions read naturally and split routine from travel vaccines", () => {
+  const names = ["Allergy to peanuts", "Shellfish allergy", "NSAID allergy", "Allergy"].map((name) => ({ name }));
+  const text = clinicQuestions({ trip: {}, facts: { daysUntil: 40 }, today: "2026-12-24", vaccines: checkVaccines([]),
+    immunizations: section("empty"), medications: section("empty"), allergies: section("ok", names) }).map((q) => q.text);
+  assert.match(text[0], /routine vaccines: tetanus and diphtheria, MMR \(measles, mumps, rubella\), polio, flu, COVID-19, and hepatitis B\./);
+  assert.match(text[1], /travel vaccines: hepatitis A, .*rabies, Japanese encephalitis, and meningococcal\. Do I need any for my destination\?/);
+  assert.match(text.at(-1), /\(peanuts, shellfish, NSAID, and allergy\)/);
 });
 
 test("summary honours sharing choices, escapes text and resolves references", () => {

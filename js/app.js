@@ -1,7 +1,7 @@
 import { CLIENT_ID, REDIRECT_URI, SCOPES } from "./config.js";
 import { loadRecord } from "./fhir-data.js";
 import { allergyRows, conditionRows, formatDate, immunizationRows, medicationRows, patientName } from "./record.js";
-import { checkVaccines, clinicQuestions, shareableQuestions, tetanusOverTenYears, tripFacts } from "./travel.js";
+import { checkVaccines, clinicQuestions, shareableQuestions, tetanusOverTenYears, tripFacts } from "./travel.js?v=3";
 import { buildSummary } from "./ips.js";
 import { createLink, stopLink } from "./shl.js";
 
