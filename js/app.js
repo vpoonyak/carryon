@@ -1,7 +1,7 @@
 import { CLIENT_ID, REDIRECT_URI, SCOPES } from "./config.js";
 import { loadRecord } from "./fhir-data.js";
 import { allergyRows, conditionRows, formatDate, immunizationRows, medicationRows, patientName } from "./record.js";
-import { checkVaccines, clinicQuestions, shareableQuestions, tripFacts } from "./travel.js";
+import { checkVaccines, clinicQuestions, shareableQuestions, tetanusOverTenYears, tripFacts } from "./travel.js";
 import { buildSummary } from "./ips.js";
 import { createLink, stopLink } from "./shl.js";
 
@@ -102,15 +102,19 @@ function rowList(rows) {
     el("li", {}, el("strong", { textContent: row.name }), el("span", { textContent: row.detail }))));
 }
 
+const folded = (title, rows) => el("details", {}, el("summary", { textContent: `${title} (${rows.length})` }), rowList(rows));
+
 function recordSection(key) {
   const { rows, partial } = record[key];
+  // Only old vaccines are folded. Every current allergy, medicine and condition stays in view.
+  const shown = key === "immunizations" ? rows.current.slice(0, 5) : rows.current;
+  const older = rows.current.slice(shown.length);
   const section = el("section", {}, el("h2", { textContent: VIEWS[key].title }));
-  if (rows.current.length) section.append(rowList(rows.current));
+  if (shown.length) section.append(rowList(shown));
   else section.append(el("p", { className: "notice", textContent: gapText(key) }));
+  if (older.length) section.append(folded("Older vaccines", older));
   if (partial) section.append(el("p", { className: "notice", textContent: "This list is incomplete. Your record has more entries than CarryOn loads." }));
-  if (rows.past.length) {
-    section.append(el("details", {}, el("summary", { textContent: `${VIEWS[key].past} (${rows.past.length})` }), rowList(rows.past)));
-  }
+  if (rows.past.length) section.append(folded(VIEWS[key].past, rows.past));
   return section;
 }
 
@@ -120,9 +124,12 @@ function showVaccines() {
     $("vaccine-check").replaceChildren(el("p", { className: "notice", textContent: gapText("immunizations") }));
     return;
   }
-  const body = checkVaccines(rows.current).map(({ name, kind, latest }) => el("tr", {},
+  const vaccines = checkVaccines(rows.current);
+  const oldTetanus = !record.immunizations.partial && tetanusOverTenYears(vaccines, today());
+  const age = (name) => (oldTetanus && name === "Tetanus and diphtheria" ? " (over 10 years ago)" : "");
+  const body = vaccines.map(({ name, kind, latest }) => el("tr", {},
     el("th", { scope: "row", textContent: name }), el("td", { textContent: kind }),
-    latest ? el("td", { textContent: `${latest.detail}: ${latest.name}` })
+    latest ? el("td", { textContent: `${latest.detail}: ${latest.name}${age(name)}` })
       : el("td", { className: "gap", textContent: "No match in this record" })));
   const head = el("thead", {}, el("tr", {}, ...["Vaccine", "Type", "Latest matching record"].map((t) => el("th", { scope: "col", textContent: t }))));
   $("vaccine-check").replaceChildren(el("table", {}, head, el("tbody", {}, ...body)));
